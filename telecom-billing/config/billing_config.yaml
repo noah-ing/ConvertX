@@ -1,0 +1,182 @@
+# =============================================================================
+# TELECOM BILLING CONFIGURATION
+# =============================================================================
+# This file contains all billing rules, rates, and client configurations.
+# Modify these values to match your client's existing Excel formulas.
+# =============================================================================
+
+# Global rate settings (can be overridden per-client)
+default_rates:
+  # Per-minute rates by jurisdiction
+  interstate:
+    rate_per_minute: 0.035  # $/minute for calls between states
+    minimum_charge: 0.00
+    billing_increment: 6     # Bill in 6-second increments (1/10 minute)
+
+  intrastate:
+    rate_per_minute: 0.060  # $/minute for calls within same state (typically higher)
+    minimum_charge: 0.00
+    billing_increment: 6
+
+  international:
+    # International rates by region (examples)
+    default: 0.15
+    canada: 0.045
+    mexico: 0.12
+    uk: 0.08
+    western_europe: 0.10
+
+  # Toll-free (8XX) rates
+  toll_free:
+    rate_per_minute: 0.025
+    billing_increment: 6
+
+# FCC Safe Harbor ratio (64.9% interstate)
+# Used when actual jurisdiction cannot be determined
+fcc_safe_harbor:
+  interstate_percentage: 64.9
+  intrastate_percentage: 35.1
+
+# =============================================================================
+# CLIENT CONFIGURATIONS
+# =============================================================================
+# Each client can have custom rates and billing rules
+# These preserve the logic from your 30-year Excel spreadsheet
+
+clients:
+  # Example client configuration
+  example_client:
+    name: "Example Client Inc."
+    account_id: "CLIENT001"
+
+    # Custom rates (override defaults)
+    rates:
+      interstate:
+        rate_per_minute: 0.040
+      intrastate:
+        rate_per_minute: 0.065
+
+    # Billing rules
+    billing:
+      # Monthly minimum
+      minimum_monthly_charge: 50.00
+
+      # Volume discounts (tiered pricing)
+      volume_discounts:
+        - min_minutes: 0
+          max_minutes: 1000
+          discount_percent: 0
+        - min_minutes: 1001
+          max_minutes: 5000
+          discount_percent: 5
+        - min_minutes: 5001
+          max_minutes: 10000
+          discount_percent: 10
+        - min_minutes: 10001
+          max_minutes: null  # unlimited
+          discount_percent: 15
+
+      # Ratio-based adjustments
+      # If intrastate ratio exceeds threshold, apply surcharge
+      ratio_rules:
+        - condition: "intrastate_ratio > 0.50"
+          action: "surcharge"
+          amount_percent: 5
+          description: "High intrastate usage surcharge"
+
+    # Contact info for invoicing
+    contact:
+      email: "billing@example.com"
+      address: "123 Main St, City, ST 12345"
+
+# =============================================================================
+# DATA SOURCE CONFIGURATIONS
+# =============================================================================
+
+data_sources:
+  vitelity:
+    enabled: true
+    # API endpoint (actual credentials in .env file)
+    api_url: "https://api.vitelity.net/api.php"
+    # CDR fields to extract
+    cdr_fields:
+      - calldate
+      - src
+      - dst
+      - duration
+      - billsec
+      - disposition
+      - accountcode
+    # How to determine jurisdiction from CDR
+    jurisdiction_method: "npanxx"  # Use NPA-NXX lookup for state determination
+
+  skyswitch:
+    enabled: true
+    api_url: "https://api.skyswitch.com/v1"
+    # OAuth2 credentials in .env file
+
+# =============================================================================
+# JURISDICTION CLASSIFICATION RULES
+# =============================================================================
+
+jurisdiction:
+  # Method for determining intrastate vs interstate
+  # Options: npanxx (area code lookup), lata, explicit
+  classification_method: "npanxx"
+
+  # Fallback when jurisdiction cannot be determined
+  indeterminate_handling: "intrastate"  # Bill at higher rate (conservative)
+
+  # Override rules for specific number patterns
+  overrides:
+    - pattern: "^1?8[0-9]{2}"  # Toll-free
+      jurisdiction: "toll_free"
+    - pattern: "^011"  # International
+      jurisdiction: "international"
+
+# =============================================================================
+# REPORTING CONFIGURATION
+# =============================================================================
+
+reporting:
+  # Output format for Excel reports
+  excel:
+    # Replicate the structure of your existing 32-tab spreadsheet
+    sheets:
+      - name: "Summary"
+        type: "summary"
+        include_totals: true
+
+      - name: "Interstate Detail"
+        type: "cdr_detail"
+        filter: "jurisdiction = 'interstate'"
+
+      - name: "Intrastate Detail"
+        type: "cdr_detail"
+        filter: "jurisdiction = 'intrastate'"
+
+      - name: "Toll-Free Detail"
+        type: "cdr_detail"
+        filter: "jurisdiction = 'toll_free'"
+
+      - name: "International Detail"
+        type: "cdr_detail"
+        filter: "jurisdiction = 'international'"
+
+      - name: "Client Breakdown"
+        type: "client_summary"
+
+      - name: "Ratio Analysis"
+        type: "ratio_analysis"
+        description: "Intrastate/Interstate ratio analysis"
+
+      - name: "Invoice"
+        type: "invoice"
+
+  # Date format in reports
+  date_format: "%Y-%m-%d"
+
+  # Currency formatting
+  currency:
+    symbol: "$"
+    decimal_places: 2

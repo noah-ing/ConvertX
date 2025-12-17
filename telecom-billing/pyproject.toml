@@ -1,0 +1,53 @@
+[project]
+name = "telecom-billing"
+version = "1.0.0"
+description = "Automated telecom billing system for MSPs - Vitelity/SkySwitch CDR processing"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    # Modern data processing (10-100x faster than pandas)
+    "polars>=1.0.0",
+    # In-process analytical database
+    "duckdb>=1.0.0",
+    # HTTP client for API calls
+    "httpx>=0.27.0",
+    # Excel export
+    "openpyxl>=3.1.0",
+    "xlsxwriter>=3.2.0",
+    # CLI interface
+    "typer>=0.12.0",
+    "rich>=13.0.0",
+    # Configuration management
+    "pydantic>=2.0.0",
+    "pydantic-settings>=2.0.0",
+    # Date handling
+    "python-dateutil>=2.9.0",
+    # Environment variables
+    "python-dotenv>=1.0.0",
+    # Async support
+    "anyio>=4.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+    "ruff>=0.4.0",
+]
+
+[project.scripts]
+telecom-billing = "src.cli:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
